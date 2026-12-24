@@ -3,11 +3,15 @@ import type { Insertable, Selectable, Updateable } from 'kysely';
 import type { FeedDetail, FeedSourceType, Feeds, Folders, GetFeedsResult, InsertPost, Podcast, PostDetail, Posts } from './database';
 import type { SettingsSchema } from './settings';
 
+export const POSTS_PAGE_SIZE = 40;
+
 interface GetPostsParams {
     onlyUnread: boolean;
     feedId?: number;
     folderId?: number;
     view: number;
+    limit?: number;
+    offset?: number;
 }
 
 export interface FetchFeedResultPost {

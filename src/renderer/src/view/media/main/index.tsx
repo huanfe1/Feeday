@@ -14,6 +14,9 @@ import Render from './render';
 function Main() {
     const mediaIds = usePostStore(useShallow(state => state.posts.map(p => p.id)));
     const onlyUnread = usePostStore(state => state.onlyUnread);
+    const hasMorePosts = usePostStore(state => state.hasMorePosts);
+    const isLoadingPosts = usePostStore(state => state.isLoadingPosts);
+    const loadMorePosts = usePostStore(state => state.loadMorePosts);
 
     const selectedFeedId = useFeedStore(state => state.selectedFeedId);
     const selectedFeedTitle = useFeedStore(state => state.getSelectedFeed()?.title);
@@ -71,7 +74,21 @@ function Main() {
         overscan: 2,
     });
 
-    useEffect(() => virtualizer.scrollToIndex(0), [mediaIds, virtualizer]);
+    const virtualRows = virtualizer.getVirtualItems();
+    const lastVirtualIndex = virtualRows.at(-1)?.index;
+
+    useEffect(() => virtualizer.scrollToIndex(0), [onlyUnread, selectedFeedId, selectedFolderId, virtualizer]);
+
+    useEffect(() => {
+        if (!hasMorePosts || isLoadingPosts || mediaIds.length === 0) return;
+
+        const viewport = viewportRef.current;
+        if (viewport == null || viewport.clientHeight === 0) return;
+
+        const reachedEnd = lastVirtualIndex != null && lastVirtualIndex >= rows.length - 2;
+        const viewportNotFilled = viewport.scrollHeight <= viewport.clientHeight + 80;
+        if (reachedEnd || viewportNotFilled) loadMorePosts();
+    }, [hasMorePosts, isLoadingPosts, lastVirtualIndex, loadMorePosts, mediaIds.length, rows.length]);
 
     if (mediaIds.length === 0) return null;
     return (
@@ -84,7 +101,7 @@ function Main() {
                 <AnimatePresence mode="wait">
                     <motion.div className="h-full" key={[onlyUnread, selectedFeedId, selectedFolderId].join('-')} {...enterVariants}>
                         <div className="relative mb-3 w-full" style={{ height: `${virtualizer.getTotalSize()}px` }}>
-                            {virtualizer.getVirtualItems().map(virtualRow => {
+                            {virtualRows.map(virtualRow => {
                                 const rowItems = rows[virtualRow.index];
                                 return (
                                     <div

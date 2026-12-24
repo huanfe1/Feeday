@@ -14,11 +14,15 @@ import Post from './post';
 
 export default function Sidebar() {
     const selectedFeed = useFeedStore(state => state.getSelectedFeed());
-    // const selectedFolderId = useFolderStore(state => state.selectedFolderId);
     const selectedFolder = useFolderStore(state => state.getSelectedFolder());
+    const selectedFeedId = useFeedStore(state => state.selectedFeedId);
+    const selectedFolderId = useFolderStore(state => state.selectedFolderId);
+    const onlyUnread = usePostStore(state => state.onlyUnread);
+    const hasMorePosts = usePostStore(state => state.hasMorePosts);
+    const isLoadingPosts = usePostStore(state => state.isLoadingPosts);
+    const loadMorePosts = usePostStore(state => state.loadMorePosts);
 
     const postIds = usePostStore(useShallow(state => state.posts.map(p => p.id)));
-    // const onlyUnread = usePostStore(state => state.onlyUnread);
 
     const parentRef = useRef<HTMLDivElement>(null);
     // eslint-disable-next-line react-hooks/incompatible-library
@@ -29,7 +33,21 @@ export default function Sidebar() {
         overscan: 3,
     });
 
-    useEffect(() => virtualizer.scrollToIndex(0), [postIds, virtualizer]);
+    const virtualItems = virtualizer.getVirtualItems();
+    const lastVirtualIndex = virtualItems.at(-1)?.index;
+
+    useEffect(() => virtualizer.scrollToIndex(0), [selectedFeedId, selectedFolderId, onlyUnread, virtualizer]);
+
+    useEffect(() => {
+        if (!hasMorePosts || isLoadingPosts || postIds.length === 0) return;
+
+        const viewport = parentRef.current;
+        if (viewport == null || viewport.clientHeight === 0) return;
+
+        const reachedEnd = lastVirtualIndex != null && lastVirtualIndex >= postIds.length - 8;
+        const viewportNotFilled = viewport.scrollHeight <= viewport.clientHeight + 80;
+        if (reachedEnd || viewportNotFilled) loadMorePosts();
+    }, [hasMorePosts, isLoadingPosts, lastVirtualIndex, loadMorePosts, postIds.length]);
 
     return (
         <Resizable id="posts-sidebar" options={{ axis: 'x', min: 300, max: 400, initial: 300 }}>
@@ -40,7 +58,7 @@ export default function Sidebar() {
                 </div>
                 <ScrollArea className="min-h-0 flex-1" viewportRef={parentRef}>
                     <AnimatePresence mode="wait">
-                        <motion.div className="w-full overflow-y-hidden" {...enterVariants} key={postIds.join('-')}>
+                        <motion.div className="w-full overflow-y-hidden" {...enterVariants} key={[selectedFeedId, selectedFolderId, onlyUnread].join('-')}>
                             {postIds.length === 0 ? (
                                 <div className="text-muted-foreground flex h-[calc(100vh-60px)] items-center justify-center select-none">
                                     <div className="flex flex-col items-center gap-y-3">
@@ -56,7 +74,7 @@ export default function Sidebar() {
                                         position: 'relative',
                                     }}
                                 >
-                                    {virtualizer.getVirtualItems().map(virtualItem => {
+                                    {virtualItems.map(virtualItem => {
                                         const postId = postIds[virtualItem.index];
                                         return (
                                             <div

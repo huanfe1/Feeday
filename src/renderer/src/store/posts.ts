@@ -1,4 +1,5 @@
 import type { PostWithNormalized } from '@shared/types/database';
+import { POSTS_PAGE_SIZE } from '@shared/types/ipc';
 import { create } from 'zustand';
 
 import { useView } from './common';
@@ -7,14 +8,19 @@ import { useFolderStore } from './folders';
 
 export type PostType = PostWithNormalized;
 
+export { POSTS_PAGE_SIZE };
+
 interface UsePostStore {
     posts: PostType[];
     selectedPostId: number | null;
+    hasMorePosts: boolean;
+    isLoadingPosts: boolean;
 
     setSelectedPost: (postId: number | null) => void;
     getSelectedPost: () => PostType | null;
 
     refreshPosts: () => void;
+    loadMorePosts: () => void;
     readAllPosts: (feedId?: number, folderId?: number) => void;
     updatePostReadById: (postId: number, isRead: boolean) => void;
 
@@ -22,11 +28,32 @@ interface UsePostStore {
     setOnlyUnread: (onlyUnread: boolean) => void;
 }
 
+let postsRequestId = 0;
+
+function normalizePosts(posts: Array<Omit<PostWithNormalized, 'isRead' | 'summary'> & { isRead: unknown; summary?: string | null }>): PostType[] {
+    return posts.map(post => ({
+        ...post,
+        isRead: Boolean(post.isRead),
+        summary: post.summary ?? '',
+    }));
+}
+
+function getPostsQueryParams(offset: number) {
+    return {
+        onlyUnread: usePostStore.getState().onlyUnread,
+        feedId: useFeedStore.getState().selectedFeedId ?? undefined,
+        folderId: useFolderStore.getState().selectedFolderId ?? undefined,
+        view: useView.getState().view,
+        limit: POSTS_PAGE_SIZE,
+        offset,
+    };
+}
+
 export const usePostStore = create<UsePostStore>((set, get) => {
     const setSelectedPost = (postId: number | null) => {
         if (!postId) return set({ selectedPostId: null });
 
-        const post = get().posts.find(p => p.id === postId)!;
+        const post = get().posts.find(p => p.id === postId);
         set({ selectedPostId: postId });
 
         if (!post?.isRead) {
@@ -43,29 +70,7 @@ export const usePostStore = create<UsePostStore>((set, get) => {
         window.electron.ipcRenderer.invoke('db-update-post-read-by-id', postId, isRead).then(() => {
             const posts = get().posts.map(p => (p.id === postId ? { ...p, isRead } : p));
             set({ posts });
-
-            const updatedPost = posts.find(p => p.id === postId);
-            if (!updatedPost) return;
-
-            const feedId = updatedPost.feedId;
-            const feedStore = useFeedStore.getState();
-            const feed = feedStore.feeds.find(f => f.id === feedId);
-            if (!feed) return;
-
-            const currentHasUnread = feed.hasUnread;
-
-            if (isRead) {
-                if (currentHasUnread) {
-                    const hasUnreadPosts = posts.some(p => p.feedId === feedId && !p.isRead);
-                    if (!hasUnreadPosts) {
-                        feedStore.updateFeedHasUnread(feedId, false);
-                    }
-                }
-            } else {
-                if (!currentHasUnread) {
-                    feedStore.updateFeedHasUnread(feedId, true);
-                }
-            }
+            useFeedStore.getState().refreshFeeds();
         });
     };
 
@@ -75,47 +80,54 @@ export const usePostStore = create<UsePostStore>((set, get) => {
         window.electron.ipcRenderer.invoke('db-read-all-posts', feedId, folderId).then(() => {
             const posts = get().posts.map(p => ({ ...p, isRead: true }));
             set({ posts });
-
-            if (feedId) {
-                useFeedStore.getState().updateFeedHasUnread(feedId, false);
-                return;
-            }
-
-            if (folderId) {
-                const feedStore = useFeedStore.getState();
-                feedStore.feeds.filter(feed => feed.folderId === folderId).forEach(feed => feed.id != null && feedStore.updateFeedHasUnread(feed.id, false));
-                return;
-            }
-
-            posts.forEach(p => useFeedStore.getState().updateFeedHasUnread(p.feedId, false));
+            useFeedStore.getState().refreshFeeds();
+            if (get().onlyUnread) refreshPosts();
         });
     };
 
     const refreshPosts = () => {
-        const selectedFeedId = useFeedStore.getState().selectedFeedId;
-        const selectedFolderId = useFolderStore.getState().selectedFolderId;
-        const view = useView.getState().view;
-        window.electron.ipcRenderer
-            .invoke('db-get-posts', { onlyUnread: get().onlyUnread, feedId: selectedFeedId ?? undefined, folderId: selectedFolderId ?? undefined, view })
-            .then(posts =>
-                set({
-                    posts: posts.map(
-                        (p): PostWithNormalized => ({
-                            ...p,
-                            isRead: Boolean(p.isRead),
-                            summary: p.summary ?? '',
-                        }),
-                    ),
-                }),
-            );
+        const requestId = ++postsRequestId;
+        set({ isLoadingPosts: true, hasMorePosts: true });
+
+        window.electron.ipcRenderer.invoke('db-get-posts', getPostsQueryParams(0)).then(posts => {
+            if (requestId !== postsRequestId) return;
+            set({
+                posts: normalizePosts(posts),
+                hasMorePosts: posts.length >= POSTS_PAGE_SIZE,
+                isLoadingPosts: false,
+            });
+        });
+    };
+
+    const loadMorePosts = () => {
+        if (get().isLoadingPosts || !get().hasMorePosts) return;
+
+        const requestId = postsRequestId;
+        const offset = get().posts.length;
+        set({ isLoadingPosts: true });
+
+        window.electron.ipcRenderer.invoke('db-get-posts', getPostsQueryParams(offset)).then(posts => {
+            if (requestId !== postsRequestId) return;
+
+            const existingIds = new Set(get().posts.map(post => post.id));
+            const nextPosts = normalizePosts(posts).filter(post => !existingIds.has(post.id));
+            set({
+                posts: [...get().posts, ...nextPosts],
+                hasMorePosts: posts.length >= POSTS_PAGE_SIZE,
+                isLoadingPosts: false,
+            });
+        });
     };
 
     return {
         posts: [],
         selectedPostId: null,
+        hasMorePosts: true,
+        isLoadingPosts: false,
         setSelectedPost,
         getSelectedPost,
         refreshPosts,
+        loadMorePosts,
         readAllPosts,
         updatePostReadById,
 

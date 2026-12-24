@@ -1,4 +1,5 @@
 import { db, dbMethods } from '@/database';
+import { POSTS_PAGE_SIZE } from '@shared/types/ipc';
 import { sql } from 'kysely';
 
 import { ipcMain } from '@/lib/utils';
@@ -38,8 +39,9 @@ ipcMain.handle('db-delete-feed', async (_event, feedId) => {
 // Posts
 
 ipcMain.handle('db-get-posts', async (_event, params) => {
-    const { onlyUnread, feedId, folderId, view } = params;
+    const { onlyUnread, feedId, folderId, view, limit, offset } = params;
     const needsJoinFeeds = folderId != null || view != null;
+    const pageLimit = limit ?? POSTS_PAGE_SIZE;
 
     const query = db
         .selectFrom('posts')
@@ -50,7 +52,10 @@ ipcMain.handle('db-get-posts', async (_event, params) => {
         .$if(folderId != null, qb => qb.where(sql<boolean>`feeds.folder_id = ${folderId!}`))
         .$if(view != null, qb => qb.where(sql<boolean>`feeds.view = ${view!}`))
         .orderBy('posts.isRead', 'asc')
-        .orderBy('posts.pubDate', 'desc');
+        .orderBy('posts.pubDate', 'desc')
+        .orderBy('posts.id', 'desc')
+        .limit(pageLimit)
+        .offset(offset ?? 0);
 
     const rows = await query.execute();
     return rows.map(post => ({
