@@ -89,6 +89,11 @@ const initSql = `
     BEGIN
         UPDATE folders SET updated_at = (DATETIME('now', 'localtime')) WHERE id = OLD.id;
     END;
+
+    CREATE INDEX IF NOT EXISTS idx_posts_feed_read_date ON posts (feed_id, is_read, pub_date);
+    CREATE INDEX IF NOT EXISTS idx_posts_read_date ON posts (is_read, pub_date);
+    CREATE INDEX IF NOT EXISTS idx_feeds_folder_id ON feeds (folder_id);
+    CREATE INDEX IF NOT EXISTS idx_feeds_view ON feeds (view);
 `;
 
 export function initDB(db: DatabaseSync) {
