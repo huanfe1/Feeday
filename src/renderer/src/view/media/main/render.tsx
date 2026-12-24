@@ -10,20 +10,30 @@ import rehypeParse from 'rehype-parse';
 import useSWR from 'swr';
 import { unified } from 'unified';
 import { EXIT, visit } from 'unist-util-visit';
-import { useShallow } from 'zustand/react/shallow';
 
 import Avatar from '@/components/avatar';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu';
+import { resolveImageSrc, useThumbnail } from '@/lib/thumbnail';
 import { cn } from '@/lib/utils';
 
-const Image = memo(function Image(props: React.ComponentProps<'img'>) {
+const MEDIA_THUMB_WIDTH = 480;
+const MEDIA_THUMB_HEIGHT = 270;
+
+const Image = memo(function Image(props: React.ComponentProps<'img'> & { baseUrl?: string }) {
+    const rawSrc = typeof props.src === 'string' ? props.src : undefined;
+    const src = rawSrc ? resolveImageSrc(rawSrc, props.baseUrl) : undefined;
+    const thumbnail = useThumbnail(src, MEDIA_THUMB_WIDTH, MEDIA_THUMB_HEIGHT);
     const ErrorHandle = (e: React.SyntheticEvent<HTMLImageElement>) => {
         e.currentTarget.style.display = 'none';
     };
-    return <img className={cn('w-full', props.className)} alt={props.alt} onError={ErrorHandle} src={props.src} />;
+
+    if (!src || thumbnail?.status === 'too-small' || thumbnail?.status === 'error') return null;
+    if (thumbnail?.status !== 'ready') return null;
+
+    return <img className={cn('w-full', props.className)} alt={props.alt} decoding="async" onError={ErrorHandle} src={thumbnail.fallback ? src : thumbnail.url} />;
 });
 
-const VideoPreview = memo(function VideoPreview({ ...props }: React.ComponentProps<'video'>) {
+const VideoPreview = memo(function VideoPreview({ baseUrl, ...props }: React.ComponentProps<'video'> & { baseUrl?: string }) {
     const [isHover, setIsHover] = useState(false);
     const videoRef = useRef<HTMLVideoElement>(null);
 
@@ -39,7 +49,7 @@ const VideoPreview = memo(function VideoPreview({ ...props }: React.ComponentPro
     return (
         <div className="relative flex h-full w-full items-center justify-center" onMouseEnter={handleMouseEnter} onMouseLeave={handleMouseLeave}>
             <video className="absolute w-full" {...props} controls={false} loop muted ref={videoRef} />
-            <Image className={cn('absolute min-h-full transition-opacity', { 'opacity-0': isHover })} alt={props.title} loading="lazy" src={props.poster} />
+            <Image className={cn('absolute min-h-full transition-opacity', { 'opacity-0': isHover })} alt={props.title} baseUrl={baseUrl} loading="lazy" src={props.poster} />
         </div>
     );
 });
@@ -48,16 +58,16 @@ const parser = unified().use(rehypeParse, { fragment: true });
 
 const fetcher = ([_channel, postId]) => window.electron.ipcRenderer.invoke('db-get-post-by-id', postId);
 
-const displayComponents = {
-    video: VideoPreview,
-    img: Image,
-};
-
 const Display = memo(function Display({ media, content }: { media: PostType; content: string }) {
     return useMemo(() => {
+        const displayComponents = {
+            video: (props: React.ComponentProps<'video'>) => <VideoPreview {...props} baseUrl={media.link} />,
+            img: (props: React.ComponentProps<'img'>) => <Image {...props} baseUrl={media.link} />,
+        };
+
         if (media.link.startsWith('https://www.youtube.com/watch?v=') && media.imageUrl) {
             const imgUrl = media.imageUrl.replace(new URL(media.imageUrl).search, '');
-            return <img className="w-full" alt={media.title} loading="lazy" src={imgUrl} />;
+            return <Image alt={media.title} baseUrl={media.link} src={imgUrl} />;
         }
         const tree = parser.parse(content);
         const newTree: Root = { type: 'root', children: [] };
@@ -70,7 +80,7 @@ const Display = memo(function Display({ media, content }: { media: PostType; con
         });
 
         if (newTree.children.length === 0 && media.imageUrl) {
-            return <Image alt={media.title} loading="lazy" src={media.imageUrl} />;
+            return <Image alt={media.title} baseUrl={media.link} src={media.imageUrl} />;
         }
 
         return toJsxRuntime(newTree, { Fragment, jsxs, jsx, components: displayComponents });
@@ -78,8 +88,8 @@ const Display = memo(function Display({ media, content }: { media: PostType; con
 });
 
 function Render({ id }: { id: number }) {
-    const media = usePostStore(useShallow(state => state.posts.find(p => p.id === id)));
-    const feed = useFeedStore(state => state.feeds.find(f => f.id === media?.feedId));
+    const media = usePostStore(state => state.postsById[id]);
+    const feed = useFeedStore(state => (media?.feedId != null ? state.feedsById[media.feedId] : undefined));
     const updatePostReadById = usePostStore(state => state.updatePostReadById);
     const { data: postDetail } = useSWR<PostDetail | null>(['db-get-post-by-id', id], fetcher);
     const content = postDetail?.content ?? '';

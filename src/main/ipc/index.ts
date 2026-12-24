@@ -5,6 +5,7 @@ import { settings } from '@/lib/settings';
 import { ipcMain } from '@/lib/utils';
 
 import './db';
+import './image';
 import './opml';
 
 let fetchFeedAbortController: AbortController | null = null;

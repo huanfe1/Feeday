@@ -55,6 +55,8 @@ export interface IpcEvents {
     'opml-import-from-content': (content: string) => Promise<PromiseSettledResult<{ success: boolean; message: string }>[]>;
     'opml-export-feeds': () => Promise<{ success: boolean; message?: string; canceled?: boolean }>;
 
+    'image-create-thumbnail': (src: string, width: number, height: number) => Promise<ThumbnailIpcResult>;
+
     'settings-get': <T extends keyof SettingsSchema>(key: T) => SettingsSchema[T];
     'settings-update': <T extends keyof SettingsSchema>(key: T, value: SettingsSchema[T]) => void;
 
@@ -63,5 +65,7 @@ export interface IpcEvents {
     'window-minimize': () => void;
     'get-window-state': () => Promise<boolean>;
 }
+
+export type ThumbnailIpcResult = { status: 'too-small' } | { status: 'error' } | { status: 'ready'; mime: string; data: Uint8Array; resized: boolean };
 
 export type IpcChannel = keyof IpcEvents;

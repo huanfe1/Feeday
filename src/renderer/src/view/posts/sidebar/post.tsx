@@ -1,21 +1,21 @@
 import { useFeedStore, usePostStore } from '@/store';
 import dayjs from 'dayjs';
 import { memo, useRef, useState } from 'react';
-import { useShallow } from 'zustand/react/shallow';
 
 import Avatar from '@/components/avatar';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu';
 import { dayjsPlugin } from '@/lib/dayjs';
 import { eventBus } from '@/lib/events';
+import { resolveImageSrc, useThumbnail } from '@/lib/thumbnail';
 import { cn } from '@/lib/utils';
 
 function Post({ id, className }: { id: number; className?: string }) {
-    const post = usePostStore(useShallow(state => state.posts.find(p => p.id === id)));
+    const post = usePostStore(state => state.postsById[id]);
     const isSelected = usePostStore(state => state.selectedPostId === post?.id);
     const updatePostReadById = usePostStore(state => state.updatePostReadById);
     const setSelectedPost = usePostStore(state => state.setSelectedPost);
 
-    const feed = useFeedStore(state => state.feeds.find(f => f.id === post?.feedId));
+    const feed = useFeedStore(state => (post?.feedId != null ? state.feedsById[post.feedId] : undefined));
 
     const openLink = () => window.open(post?.link, '_blank');
 
@@ -54,12 +54,12 @@ function Post({ id, className }: { id: number; className?: string }) {
                         </span>
                     </div>
                 </div>
-                {post.imageUrl && <Image key={post.imageUrl} src={post.imageUrl} />}
+                {post.imageUrl && <Image baseUrl={post.link} key={post.imageUrl} src={post.imageUrl} />}
                 {/* {post.imageUrl && (
-                        <div className="bg-muted/75 ml-3 flex aspect-square w-1/3 flex-none items-center overflow-hidden rounded-sm">
-                            <img className="rounded-sm" alt="" src={post.imageUrl} />
-                        </div>
-                    )} */}
+                    <div className="bg-muted/75 ml-3 flex aspect-square w-1/3 flex-none items-center overflow-hidden rounded-sm">
+                        <img className="rounded-sm" alt="" src={post.imageUrl} />
+                    </div>
+                )} */}
             </ContextMenuTrigger>
             <ContextMenuContent className="border-border/80 min-w-40 rounded-xl p-2 shadow-xl backdrop-blur-md">
                 <ContextMenuItem className="rounded-md" onClick={() => post.id != null && updatePostReadById(post.id, !post.isRead)}>
@@ -85,18 +85,21 @@ function Post({ id, className }: { id: number; className?: string }) {
 }
 
 const MIN_IMAGE_SIZE = 100; // 过滤像素过小的占位图
+const THUMB_SIZE = 160;
 const errorImages = new Set<string>(); // 临时存储需要隐藏的图片，避免重复加载
 
-const Image = memo(function Image({ src }: { src: string }) {
+const Image = memo(function Image({ src, baseUrl }: { src: string; baseUrl?: string }) {
+    const resolvedSrc = resolveImageSrc(src, baseUrl);
     const imageRef = useRef<HTMLImageElement>(null);
-    const [isHidden, setIsHidden] = useState(false);
+    const [isHidden, setIsHidden] = useState(() => errorImages.has(src));
+    const thumbnail = useThumbnail(resolvedSrc, THUMB_SIZE, THUMB_SIZE);
 
-    if (errorImages.has(src)) {
-        return null;
-    }
+    if (!resolvedSrc || thumbnail?.status === 'too-small' || thumbnail?.status === 'error') errorImages.add(src);
+    if (!resolvedSrc || errorImages.has(src) || isHidden) return null;
 
     const handleLoad = () => {
         if (!imageRef?.current) return;
+        if (thumbnail?.status === 'ready' && !thumbnail.fallback) return;
         if (imageRef.current.naturalWidth < MIN_IMAGE_SIZE && imageRef.current.naturalHeight < MIN_IMAGE_SIZE) {
             setIsHidden(true);
             errorImages.add(src);
@@ -109,8 +112,18 @@ const Image = memo(function Image({ src }: { src: string }) {
     };
 
     return (
-        <div className={cn('bg-sidebar ml-3 flex aspect-square w-1/3 flex-none items-center overflow-hidden rounded-sm', { hidden: isHidden })}>
-            <img className="rounded-sm" alt="" loading="lazy" onError={handleError} onLoad={handleLoad} ref={imageRef} src={src} />
+        <div className={cn('ml-3 flex aspect-square w-1/3 flex-none items-center overflow-hidden rounded-sm', { hidden: isHidden })}>
+            {thumbnail?.status === 'ready' ? (
+                <img
+                    className="rounded-sm"
+                    alt=""
+                    decoding="async"
+                    onError={handleError}
+                    onLoad={handleLoad}
+                    ref={imageRef}
+                    src={thumbnail.fallback ? resolvedSrc : thumbnail.url}
+                />
+            ) : null}
         </div>
     );
 });

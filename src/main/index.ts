@@ -131,11 +131,10 @@ app.whenReady().then(() => {
 
     session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
         callback({
-            responseHeaders: {
-                ...details.responseHeaders,
+            responseHeaders: overwriteResponseHeaders(details.responseHeaders, {
                 'Cross-Origin-Resource-Policy': ['cross-origin'],
                 'Access-Control-Allow-Origin': ['*'],
-            },
+            }),
         });
     });
 
@@ -169,6 +168,17 @@ app.on('window-all-closed', () => {
         app.quit();
     }
 });
+
+function overwriteResponseHeaders(headers: Record<string, string[]> | undefined, replacements: Record<string, string[]>) {
+    const next: Record<string, string[]> = {};
+    const replaced = new Set(Object.keys(replacements).map(name => name.toLowerCase()));
+
+    for (const [key, value] of Object.entries(headers ?? {})) {
+        if (!replaced.has(key.toLowerCase())) next[key] = value;
+    }
+
+    return { ...next, ...replacements };
+}
 
 function setupDevToolsFont(window: BrowserWindow) {
     // source-code-font: For code such as Elements panel
