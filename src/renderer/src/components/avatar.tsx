@@ -13,6 +13,12 @@ type AvatarType = {
 const DEFAULT_AVATAR_PROXY = 'https://unavatar.webp.se/${url}';
 const AVATAR_PROXY_STORAGE_KEY = 'feeday-avatar-proxy';
 
+let cachedAvatarProxyTemplate: string | null = null;
+
+export function invalidateAvatarProxyCache() {
+    cachedAvatarProxyTemplate = null;
+}
+
 function toHostname(domain: string): string {
     if (!domain) return '';
     const normalized = domain.trim();
@@ -28,15 +34,19 @@ function toHostname(domain: string): string {
 }
 
 function getAvatarProxyTemplate(): string {
+    if (cachedAvatarProxyTemplate) return cachedAvatarProxyTemplate;
+
     try {
         const fromStorage = localStorage.getItem(AVATAR_PROXY_STORAGE_KEY);
         if (fromStorage && fromStorage.trim()) {
-            return fromStorage.trim();
+            cachedAvatarProxyTemplate = fromStorage.trim();
+            return cachedAvatarProxyTemplate;
         }
     } catch {
         // Ignore localStorage read errors.
     }
-    return DEFAULT_AVATAR_PROXY;
+    cachedAvatarProxyTemplate = DEFAULT_AVATAR_PROXY;
+    return cachedAvatarProxyTemplate;
 }
 
 const Avatar = memo(function Avatar({ defaultAvatarUrl, domain, title, className }: AvatarType) {

@@ -72,6 +72,7 @@ function Main() {
         getScrollElement: () => viewportRef.current,
         estimateSize: estimateRowHeight,
         overscan: 2,
+        getItemKey: index => rows[index]?.[0] ?? index,
     });
 
     const virtualRows = virtualizer.getVirtualItems();
@@ -107,7 +108,7 @@ function Main() {
                                     <div
                                         className="absolute top-0 left-0 w-full"
                                         data-index={virtualRow.index}
-                                        key={virtualRow.index}
+                                        key={virtualRow.key}
                                         ref={virtualizer.measureElement}
                                         style={{ transform: `translateY(${virtualRow.start}px)` }}
                                     >

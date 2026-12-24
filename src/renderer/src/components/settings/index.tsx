@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
+import { invalidateAvatarProxyCache } from '@/components/avatar';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -59,6 +60,7 @@ const groups: SettingsGroup[] = [
                     serialize: value => value,
                     deserialize: raw => raw ?? '',
                 },
+                onValueChange: () => invalidateAvatarProxyCache(),
             },
             {
                 type: 'input',

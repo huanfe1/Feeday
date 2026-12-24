@@ -30,7 +30,8 @@ export default function Sidebar() {
         count: postIds.length,
         getScrollElement: () => parentRef.current,
         estimateSize: () => 125,
-        overscan: 3,
+        overscan: 4,
+        getItemKey: index => postIds[index] ?? index,
     });
 
     const virtualItems = virtualizer.getVirtualItems();
@@ -68,10 +69,9 @@ export default function Sidebar() {
                                 </div>
                             ) : (
                                 <div
+                                    className="relative w-full"
                                     style={{
                                         height: `${virtualizer.getTotalSize()}px`,
-                                        width: '100%',
-                                        position: 'relative',
                                     }}
                                 >
                                     {virtualItems.map(virtualItem => {
@@ -79,7 +79,7 @@ export default function Sidebar() {
                                         return (
                                             <div
                                                 data-index={virtualItem.index}
-                                                key={postId}
+                                                key={virtualItem.key}
                                                 ref={virtualizer.measureElement}
                                                 style={{
                                                     position: 'absolute',
@@ -87,10 +87,9 @@ export default function Sidebar() {
                                                     left: 0,
                                                     width: '100%',
                                                     transform: `translateY(${virtualItem.start}px)`,
-                                                    willChange: 'transform',
                                                 }}
                                             >
-                                                <Post id={postId} key={postId} />
+                                                <Post id={postId} />
                                             </div>
                                         );
                                     })}
