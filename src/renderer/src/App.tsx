@@ -27,7 +27,7 @@ function App() {
                 <Sidebar />
                 <View />
             </div>
-            <Toaster toastOptions={{ style: { fontFamily: 'var(--font-custom)' } }} />
+            <Toaster toastOptions={{ style: { fontFamily: 'var(--font-ui)' } }} />
         </ThemeProvider>
     );
 }

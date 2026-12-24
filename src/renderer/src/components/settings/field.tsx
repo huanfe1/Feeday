@@ -10,6 +10,8 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { Separator } from '@/components/ui/separator';
 import { Textarea } from '@/components/ui/textarea';
 
+import { FontPicker } from './font-picker';
+
 type KeysByType<TValue> = {
     [K in keyof SettingsSchema]-?: SettingsSchema[K] extends TValue ? K : never;
 }[keyof SettingsSchema];
@@ -62,6 +64,11 @@ export interface SelectSettingField extends BaseSettingField<'select', string> {
     }>;
 }
 
+export interface FontSettingField extends BaseSettingField<'font', string> {
+    allowFollow?: boolean;
+    placeholder?: string;
+}
+
 export interface ButtonSettingField {
     id: string;
     type: 'button';
@@ -74,14 +81,14 @@ export interface ButtonSettingField {
     onClick: () => void | Promise<void>;
 }
 
-export type SettingsFieldType = InputSettingField | TextareaSettingField | SwitchSettingField | SelectSettingField | ButtonSettingField;
+export type SettingsFieldType = InputSettingField | TextareaSettingField | SwitchSettingField | SelectSettingField | FontSettingField | ButtonSettingField;
 export type SettingsGroup = {
     id: string;
     title: string;
     icon: string;
     fields: SettingsFieldType[];
 };
-type ValueSettingField = InputSettingField | TextareaSettingField | SwitchSettingField | SelectSettingField;
+type ValueSettingField = InputSettingField | TextareaSettingField | SwitchSettingField | SelectSettingField | FontSettingField;
 
 type FieldValueMap = Record<string, string | boolean | undefined>;
 
@@ -277,6 +284,21 @@ export function SettingsField({ fields, visibleFields }: { fields: SettingsField
                                                         </SelectGroup>
                                                     </SelectContent>
                                                 </Select>
+                                            </Field>
+                                        ) : null}
+                                        {field.type === 'font' ? (
+                                            <Field className={rowFieldClassName} orientation="horizontal">
+                                                <FieldContent className="min-w-0">
+                                                    <FieldLabel htmlFor={field.id}>{field.title}</FieldLabel>
+                                                    {field.description ? <FieldDescription>{field.description}</FieldDescription> : null}
+                                                </FieldContent>
+                                                <FontPicker
+                                                    id={field.id}
+                                                    allowFollow={field.allowFollow}
+                                                    disabled={field.disabled}
+                                                    onValueChange={next => void updateValue(field, next)}
+                                                    value={typeof values[field.id] === 'string' ? (values[field.id] as string) : ''}
+                                                />
                                             </Field>
                                         ) : null}
                                         {field.type === 'switch' ? (

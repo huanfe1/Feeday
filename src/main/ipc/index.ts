@@ -1,5 +1,6 @@
 import type { SettingsSchema } from '@shared/types/settings';
 
+import { listSystemFonts } from '@/lib/fonts';
 import { clearParseFailures, fetchFeed } from '@/lib/rss';
 import { settings } from '@/lib/settings';
 import { ipcMain } from '@/lib/utils';
@@ -41,3 +42,4 @@ ipcMain.handle('rss-clear-parse-failures', async () => {
 
 ipcMain.handle('settings-get', <T extends keyof SettingsSchema>(_, key: T) => settings.get(key));
 ipcMain.handle('settings-update', <T extends keyof SettingsSchema>(_, key: T, value: SettingsSchema[T]) => settings.set(key, value));
+ipcMain.handle('fonts-list', () => listSystemFonts());

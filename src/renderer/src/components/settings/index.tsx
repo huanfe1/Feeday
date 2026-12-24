@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { eventBus } from '@/lib/events';
+import { BODY_FONT_STORAGE_KEY, DEFAULT_UI_FONT, FOLLOW_UI_FONT, UI_FONT_STORAGE_KEY, applyFonts, normalizeBodyFontValue, normalizeUiFontValue } from '@/lib/fonts';
 import { cn } from '@/lib/utils';
 
 import { SettingsField } from './field';
@@ -38,6 +39,37 @@ const groups: SettingsGroup[] = [
                     deserialize: raw => (raw === 'light' || raw === 'dark' || raw === 'system' ? raw : 'system'),
                 },
                 onValueChange: value => eventBus.emit('theme-change', value as 'system' | 'dark' | 'light'),
+            },
+            {
+                id: 'uiFont',
+                type: 'font',
+                title: '界面字体',
+                section: '字体',
+                description: '设置侧栏、列表和控件等界面文字的字体，可搜索系统字体或输入自定义名称。',
+                storage: {
+                    type: 'localStorage',
+                    key: UI_FONT_STORAGE_KEY,
+                    fallback: DEFAULT_UI_FONT,
+                    serialize: value => value,
+                    deserialize: raw => normalizeUiFontValue(raw),
+                },
+                onValueChange: () => applyFonts(),
+            },
+            {
+                id: 'bodyFont',
+                type: 'font',
+                title: '正文字体',
+                section: '字体',
+                description: '设置文章正文的字体。选择跟随界面字体后，会随界面字体一起变化。',
+                allowFollow: true,
+                storage: {
+                    type: 'localStorage',
+                    key: BODY_FONT_STORAGE_KEY,
+                    fallback: FOLLOW_UI_FONT,
+                    serialize: value => value,
+                    deserialize: raw => normalizeBodyFontValue(raw),
+                },
+                onValueChange: () => applyFonts(),
             },
         ],
     },
@@ -185,7 +217,7 @@ export default function Settings() {
             <DialogContent className="flex h-[42rem] max-h-[calc(100%-3rem)] w-full flex-row gap-0 overflow-hidden p-0 sm:max-w-6xl" finalFocus={closeModal}>
                 <DialogHeader className="sr-only">
                     <DialogTitle>设置</DialogTitle>
-                    <DialogDescription>调整外观、网络和数据相关选项。</DialogDescription>
+                    <DialogDescription>调整外观、字体、网络和数据相关选项。</DialogDescription>
                 </DialogHeader>
                 <aside className="bg-muted/40 flex w-52 shrink-0 flex-col gap-3 border-r p-3">
                     <search>

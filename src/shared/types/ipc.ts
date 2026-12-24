@@ -59,6 +59,7 @@ export interface IpcEvents {
 
     'settings-get': <T extends keyof SettingsSchema>(key: T) => SettingsSchema[T];
     'settings-update': <T extends keyof SettingsSchema>(key: T, value: SettingsSchema[T]) => void;
+    'fonts-list': () => Promise<string[]>;
 
     'window-close': () => void;
     'window-maximize': () => void;

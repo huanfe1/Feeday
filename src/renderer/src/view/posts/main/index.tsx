@@ -96,7 +96,7 @@ function Main() {
                 <ScrollArea className="h-full" key={post.id} onScroll={handleScroll} viewportRef={scrollViewRef}>
                     <AnimatePresence mode="wait">
                         <motion.div className="mx-auto max-w-2xl px-8 pt-4 pb-4 2xl:max-w-4xl" {...enterVariants}>
-                            <article className="mb-12">
+                            <article className="font-body mb-12">
                                 <header className="border-border mb-8 space-y-4 border-b pb-8">
                                     <h1>
                                         <a

@@ -122,6 +122,11 @@ app.whenReady().then(() => {
         optimizer.watchWindowShortcuts(window);
     });
 
+    session.defaultSession.setPermissionCheckHandler(() => true);
+    session.defaultSession.setPermissionRequestHandler((_webContents, _permission, callback) => {
+        callback(true);
+    });
+
     session.defaultSession.setProxy({ proxyRules: settings.get('proxy')?.trim() ?? '' });
     settings.onDidChange('proxy', async newValue => {
         session.defaultSession.setProxy({ proxyRules: newValue?.trim() ?? '' });
