@@ -1,9 +1,8 @@
-import { type ClassValue, clsx } from 'clsx';
+import { cn as cnBase } from 'cn';
 import type { Variants } from 'motion/react';
-import { twMerge } from 'tailwind-merge';
 
-export function cn(...inputs: ClassValue[]): string {
-    return twMerge(clsx(inputs));
+export function cn(...inputs: Parameters<typeof cnBase>): string {
+    return cnBase(...inputs);
 }
 
 export const enterVariants: Variants = {

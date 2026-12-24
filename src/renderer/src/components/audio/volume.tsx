@@ -18,8 +18,8 @@ export const VolumeBar = memo(function VolumeBar() {
 
     const displayVolume = localVolume ?? (isMuted ? 0 : volume);
 
-    const volumeChangeHandler = (values: number[]) => {
-        const newVolume = values[0];
+    const volumeChangeHandler = (values: number | readonly number[]) => {
+        const newVolume = Array.isArray(values) ? values[0] : values;
         setLocalVolume(newVolume);
         if (isMuted && newVolume > 0) toggleMute();
         setVolume(newVolume);
@@ -40,10 +40,8 @@ export const VolumeBar = memo(function VolumeBar() {
     return (
         <div className="flex shrink-0 items-center gap-2">
             <Tooltip onOpenChange={handleOpenChange} open={tooltipOpen}>
-                <TooltipTrigger asChild>
-                    <Button className="h-9 w-9" onClick={toggleMute} size="icon" variant="ghost">
-                        <i className={cn('text-sm', volume === 0 || isMuted ? 'i-mingcute-volume-mute-line' : 'i-mingcute-volume-fill')} />
-                    </Button>
+                <TooltipTrigger render={<Button className="h-9 w-9" onClick={toggleMute} size="icon" variant="ghost" />}>
+                    <i className={cn('text-sm', volume === 0 || isMuted ? 'i-mingcute-volume-mute-line' : 'i-mingcute-volume-fill')} />
                 </TooltipTrigger>
                 <TooltipContent onPointerDown={() => handleDrag(true)} onPointerUp={() => handleDrag(false)} theme="light">
                     <Slider

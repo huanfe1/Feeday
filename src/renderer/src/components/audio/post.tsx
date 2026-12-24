@@ -58,28 +58,22 @@ export const PostAudio = memo(function PostAudio({ className, audio }: PostAudio
             <div className="flex items-center gap-3">
                 <div className="flex items-center gap-1">
                     <Tooltip>
-                        <TooltipTrigger asChild>
-                            <Button className="h-9 w-9" onClick={seekBackward} size="icon" variant="ghost">
-                                <i className="i-mingcute-rewind-backward-5-line text-lg" />
-                            </Button>
+                        <TooltipTrigger render={<Button className="h-9 w-9" onClick={seekBackward} size="icon" variant="ghost" />}>
+                            <i className="i-mingcute-rewind-backward-5-line text-lg" />
                         </TooltipTrigger>
                         <TooltipContent>后退 {SEEK_STEP} 秒</TooltipContent>
                     </Tooltip>
 
                     <Tooltip>
-                        <TooltipTrigger asChild>
-                            <Button className="h-10 w-10 rounded-full" onClick={playButtonHandler} size="icon" variant="default">
-                                <i className={cn('text-xl', isActive && isPlaying ? 'i-mingcute-pause-fill' : 'i-mingcute-play-fill')} />
-                            </Button>
+                        <TooltipTrigger render={<Button className="h-10 w-10 rounded-full" onClick={playButtonHandler} size="icon" variant="default" />}>
+                            <i className={cn('text-xl', isActive && isPlaying ? 'i-mingcute-pause-fill' : 'i-mingcute-play-fill')} />
                         </TooltipTrigger>
                         <TooltipContent>{isActive && isPlaying ? '暂停' : '播放'}</TooltipContent>
                     </Tooltip>
 
                     <Tooltip>
-                        <TooltipTrigger asChild>
-                            <Button className="h-9 w-9" onClick={seekForward} size="icon" variant="ghost">
-                                <i className="i-mingcute-rewind-forward-5-line text-lg" />
-                            </Button>
+                        <TooltipTrigger render={<Button className="h-9 w-9" onClick={seekForward} size="icon" variant="ghost" />}>
+                            <i className="i-mingcute-rewind-forward-5-line text-lg" />
                         </TooltipTrigger>
                         <TooltipContent>前进 {SEEK_STEP} 秒</TooltipContent>
                     </Tooltip>
@@ -98,13 +92,13 @@ const ProgressBar = memo(function ProgressBar({ isActive, duration: initialDurat
 
     const [_currentTime, set_CurrentTime] = useState<number | null>(null);
 
-    const currentTimeChangeHandler = (values: number[]) => {
+    const currentTimeChangeHandler = (values: number | readonly number[]) => {
         if (!isActive) return;
-        set_CurrentTime(values[0]);
+        set_CurrentTime(Array.isArray(values) ? values[0] : values);
     };
-    const currentTimeCommitHandler = (values: number[]) => {
+    const currentTimeCommitHandler = (values: number | readonly number[]) => {
         if (!isActive) return;
-        setCurrentTime(values[0]);
+        setCurrentTime(Array.isArray(values) ? values[0] : values);
         set_CurrentTime(null);
     };
 
@@ -121,7 +115,7 @@ const ProgressBar = memo(function ProgressBar({ isActive, duration: initialDurat
                 max={displayDuration}
                 min={0}
                 onValueChange={currentTimeChangeHandler}
-                onValueCommit={currentTimeCommitHandler}
+                onValueCommitted={currentTimeCommitHandler}
                 step={1}
                 value={[displayTime]}
             />

@@ -132,30 +132,24 @@ const Buttons = memo(function Buttons({ className }: { className?: string }) {
     return (
         <span className={cn('text-muted-foreground flex-none space-x-1 text-xl', className)}>
             <Tooltip>
-                <TooltipTrigger asChild>
-                    <Button className="" onClick={refreshHandle} size="icon" variant="ghost">
-                        <i className="i-mingcute-refresh-2-line text-xl opacity-75" />
-                    </Button>
+                <TooltipTrigger render={<Button className="" onClick={refreshHandle} size="icon" variant="ghost" />}>
+                    <i className="i-mingcute-refresh-2-line text-xl opacity-75" />
                 </TooltipTrigger>
                 <TooltipContent>
                     <p>刷新</p>
                 </TooltipContent>
             </Tooltip>
             <Tooltip>
-                <TooltipTrigger asChild>
-                    <Button onClick={onlyUnreadHandle} size="icon" variant="ghost">
-                        <i className={cn('text-xl opacity-75', onlyUnread ? 'i-mingcute-round-fill' : 'i-mingcute-round-line')}></i>
-                    </Button>
+                <TooltipTrigger render={<Button onClick={onlyUnreadHandle} size="icon" variant="ghost" />}>
+                    <i className={cn('text-xl opacity-75', onlyUnread ? 'i-mingcute-round-fill' : 'i-mingcute-round-line')}></i>
                 </TooltipTrigger>
                 <TooltipContent>
                     <p>{onlyUnread ? '显示全部' : '只显示已读'}</p>
                 </TooltipContent>
             </Tooltip>
             <Tooltip>
-                <TooltipTrigger asChild>
-                    <Button onClick={readAllPostsHandle} size="icon" variant="ghost">
-                        <i className="i-mingcute-check-circle-line text-xl opacity-75"></i>
-                    </Button>
+                <TooltipTrigger render={<Button onClick={readAllPostsHandle} size="icon" variant="ghost" />}>
+                    <i className="i-mingcute-check-circle-line text-xl opacity-75"></i>
                 </TooltipTrigger>
                 <TooltipContent>
                     <p>全部标为已读</p>

@@ -43,9 +43,7 @@ function Feed({ feed, className }: { feed: FeedType; className?: string }) {
                     <span className="flex-1 truncate text-sm font-medium capitalize">{feed.memo ?? feed.title ?? ''}</span>
                     {feed.lastFetchError && (
                         <Tooltip>
-                            <TooltipTrigger asChild>
-                                <span className="i-mingcute-close-circle-fill text-red-500"></span>
-                            </TooltipTrigger>
+                            <TooltipTrigger render={<span className="i-mingcute-close-circle-fill text-red-500" />} />
                             <TooltipContent>
                                 <p>{feed.lastFetchError}</p>
                             </TooltipContent>

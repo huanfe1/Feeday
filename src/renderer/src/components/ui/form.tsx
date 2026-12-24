@@ -1,7 +1,3 @@
-'use client';
-
-import type * as LabelPrimitive from '@radix-ui/react-label';
-import { Slot } from '@radix-ui/react-slot';
 import * as React from 'react';
 import { Controller, type ControllerProps, type FieldPath, type FieldValues, FormProvider, useFormContext, useFormState } from 'react-hook-form';
 
@@ -65,24 +61,22 @@ function FormItem({ className, ...props }: React.ComponentProps<'div'>) {
     );
 }
 
-function FormLabel({ className, ...props }: React.ComponentProps<typeof LabelPrimitive.Root>) {
+function FormLabel({ className, ...props }: React.ComponentProps<typeof Label>) {
     const { error, formItemId } = useFormField();
 
     return <Label className={cn('data-[error=true]:text-destructive', className)} data-error={!!error} data-slot="form-label" htmlFor={formItemId} {...props} />;
 }
 
-function FormControl({ ...props }: React.ComponentProps<typeof Slot>) {
+function FormControl({ children, ...props }: { children: React.ReactElement<Record<string, unknown>> } & Record<string, unknown>) {
     const { error, formItemId, formDescriptionId, formMessageId } = useFormField();
 
-    return (
-        <Slot
-            id={formItemId}
-            aria-describedby={!error ? `${formDescriptionId}` : `${formDescriptionId} ${formMessageId}`}
-            aria-invalid={!!error}
-            data-slot="form-control"
-            {...props}
-        />
-    );
+    return React.cloneElement(children, {
+        id: formItemId,
+        'aria-describedby': !error ? `${formDescriptionId}` : `${formDescriptionId} ${formMessageId}`,
+        'aria-invalid': !!error,
+        'data-slot': 'form-control',
+        ...props,
+    });
 }
 
 function FormDescription({ className, ...props }: React.ComponentProps<'p'>) {

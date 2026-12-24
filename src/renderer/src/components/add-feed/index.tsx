@@ -18,7 +18,11 @@ export default function AddFeed() {
         }
     };
 
-    const handleOpenChange = (open: boolean) => {
+    const handleOpenChange = (open: boolean, eventDetails?: { reason?: string; cancel?: () => void }) => {
+        if (!open && isImporting && (eventDetails?.reason === 'escape-key' || eventDetails?.reason === 'outside-press' || eventDetails?.reason === 'focus-out')) {
+            eventDetails.cancel?.();
+            return;
+        }
         if (!isImporting) {
             setModalVisible(open);
         }
@@ -27,31 +31,14 @@ export default function AddFeed() {
     return (
         <Dialog onOpenChange={handleOpenChange} open={modalVisible}>
             <Tooltip>
-                <DialogTrigger asChild>
-                    <Button size="icon" variant="ghost">
-                        <TooltipTrigger asChild>
-                            <i className="i-mingcute-add-fill text-base opacity-75"></i>
-                        </TooltipTrigger>
-                    </Button>
+                <DialogTrigger render={<Button size="icon" variant="ghost" />}>
+                    <TooltipTrigger render={<i className="i-mingcute-add-fill text-base opacity-75" />} />
                 </DialogTrigger>
                 <TooltipContent sideOffset={10}>
                     <p>添加订阅源</p>
                 </TooltipContent>
             </Tooltip>
-            <DialogContent
-                onCloseAutoFocus={closeModal}
-                onEscapeKeyDown={e => {
-                    if (isImporting) {
-                        e.preventDefault();
-                    }
-                }}
-                onInteractOutside={e => {
-                    if (isImporting) {
-                        e.preventDefault();
-                    }
-                }}
-                showCloseButton={!isImporting}
-            >
+            <DialogContent finalFocus={closeModal} showCloseButton={!isImporting}>
                 <DialogHeader>
                     <DialogTitle>添加订阅源</DialogTitle>
                     <DialogDescription></DialogDescription>

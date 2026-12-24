@@ -2,7 +2,7 @@ import type { FeedType } from '@/store';
 import { useFeedStore, useFolderStore } from '@/store';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { FeedDetail } from '@shared/types/database';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
@@ -34,6 +34,13 @@ type FeedEditDialogProps = {
 
 function FeedEditDialog({ open, onOpenChange, feed }: FeedEditDialogProps) {
     const folders = useFolderStore(state => state.folders);
+    const folderItems = useMemo(
+        () => ({
+            none: '未分类',
+            ...Object.fromEntries(folders.map(folder => [folder.id.toString(), folder.name])),
+        }),
+        [folders],
+    );
     const refreshFeeds = useFeedStore(state => state.refreshFeeds);
     const [feedDetail, setFeedDetail] = useState<FeedDetail | null>(null);
     const currentFeedDetail = feedDetail?.id === feed.id ? feedDetail : null;
@@ -125,10 +132,12 @@ function FeedEditDialog({ open, onOpenChange, feed }: FeedEditDialogProps) {
                                                 <InputGroupInput placeholder="自定义显示名称，留空则显示订阅源标题" {...field} />
                                                 <InputGroupAddon align="inline-end">
                                                     <Tooltip>
-                                                        <TooltipTrigger asChild>
-                                                            <InputGroupButton onClick={() => form.setValue('memo', form.getValues('title'))} size="icon-xs" type="button">
-                                                                <i className="i-mingcute-signature-fill"></i>
-                                                            </InputGroupButton>
+                                                        <TooltipTrigger
+                                                            render={
+                                                                <InputGroupButton onClick={() => form.setValue('memo', form.getValues('title'))} size="icon-xs" type="button" />
+                                                            }
+                                                        >
+                                                            <i className="i-mingcute-signature-fill"></i>
                                                         </TooltipTrigger>
                                                         <TooltipContent>
                                                             <p>填充源标题</p>
@@ -148,7 +157,11 @@ function FeedEditDialog({ open, onOpenChange, feed }: FeedEditDialogProps) {
                                     render={({ field }) => (
                                         <FormItem>
                                             <FormLabel>视图</FormLabel>
-                                            <Select onValueChange={value => field.onChange(Number.parseInt(value, 10))} value={field.value.toString()}>
+                                            <Select
+                                                items={{ '1': '文章', '2': '媒体' }}
+                                                onValueChange={value => value != null && field.onChange(Number.parseInt(value, 10))}
+                                                value={field.value.toString()}
+                                            >
                                                 <FormControl>
                                                     <SelectTrigger className="w-full">
                                                         <SelectValue placeholder="选择视图" />
@@ -170,7 +183,8 @@ function FeedEditDialog({ open, onOpenChange, feed }: FeedEditDialogProps) {
                                         <FormItem>
                                             <FormLabel>文件夹</FormLabel>
                                             <Select
-                                                onValueChange={value => field.onChange(value === 'none' ? null : Number.parseInt(value, 10))}
+                                                items={folderItems}
+                                                onValueChange={value => value != null && field.onChange(value === 'none' ? null : Number.parseInt(value, 10))}
                                                 value={field.value?.toString() ?? 'none'}
                                             >
                                                 <FormControl>
@@ -214,11 +228,7 @@ function FeedEditDialog({ open, onOpenChange, feed }: FeedEditDialogProps) {
                             />
                         </div>
                         <DialogFooter className="flex-none p-5">
-                            <DialogClose asChild>
-                                <Button type="button" variant="outline">
-                                    取消
-                                </Button>
-                            </DialogClose>
+                            <DialogClose render={<Button type="button" variant="outline" />}>取消</DialogClose>
                             <Button type="submit">保存</Button>
                         </DialogFooter>
                     </form>

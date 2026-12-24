@@ -75,20 +75,16 @@ function Main() {
                 <span className={cn('truncate opacity-0 transition-opacity', { 'opacity-100': isScrolled })}>{post.title}</span>
                 <div className="flex-none space-x-1">
                     <Tooltip>
-                        <TooltipTrigger asChild>
-                            <Button onClick={handleUpdatePostReadById} size="icon" variant="ghost">
-                                <i className={cn('text-xl opacity-75', !post.isRead ? 'i-mingcute-round-fill' : 'i-mingcute-round-line')}></i>
-                            </Button>
+                        <TooltipTrigger render={<Button onClick={handleUpdatePostReadById} size="icon" variant="ghost" />}>
+                            <i className={cn('text-xl opacity-75', !post.isRead ? 'i-mingcute-round-fill' : 'i-mingcute-round-line')}></i>
                         </TooltipTrigger>
                         <TooltipContent side="bottom">
                             <p>{post.isRead ? '标记为未读' : '标记为已读'}</p>
                         </TooltipContent>
                     </Tooltip>
                     <Tooltip>
-                        <TooltipTrigger asChild>
-                            <Button onClick={() => window.open(post.link, '_blank')} size="icon" variant="ghost">
-                                <i className="i-mingcute-world-2-line text-xl opacity-75"></i>
-                            </Button>
+                        <TooltipTrigger render={<Button onClick={() => window.open(post.link, '_blank')} size="icon" variant="ghost" />}>
+                            <i className="i-mingcute-world-2-line text-xl opacity-75"></i>
                         </TooltipTrigger>
                         <TooltipContent side="bottom">
                             <p>在浏览器中打开</p>

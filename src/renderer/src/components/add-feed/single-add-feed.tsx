@@ -2,7 +2,7 @@ import { useFeedStore, useFolderStore, usePostStore } from '@/store';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { Podcast } from '@shared/types/database';
 import type { FetchFeedPostsResult, FetchFeedResult } from '@shared/types/ipc';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
@@ -25,6 +25,13 @@ export function SingleAddFeed({ onClose }: { onClose: () => void }) {
     const postsRef = useRef<FetchFeedPostsResult[]>([]);
     const isMountedRef = useRef(true);
     const folders = useFolderStore(state => state.folders);
+    const folderItems = useMemo(
+        () => ({
+            none: '未分类',
+            ...Object.fromEntries(folders.map(folder => [folder.id.toString(), folder.name])),
+        }),
+        [folders],
+    );
 
     useEffect(() => {
         isMountedRef.current = true;
@@ -185,7 +192,12 @@ export function SingleAddFeed({ onClose }: { onClose: () => void }) {
                     render={({ field }) => (
                         <Field className="col-span-12 flex flex-col items-start gap-2 space-y-0">
                             <FieldLabel>订阅源类型</FieldLabel>
-                            <Select name={field.name} onValueChange={field.onChange} value={field.value}>
+                            <Select
+                                items={{ '0': '默认链接', '1': 'RSSHub' }}
+                                name={field.name}
+                                onValueChange={value => value != null && field.onChange(value)}
+                                value={field.value}
+                            >
                                 <SelectTrigger className="w-full">
                                     <SelectValue placeholder="选择类型" />
                                 </SelectTrigger>
@@ -246,10 +258,10 @@ export function SingleAddFeed({ onClose }: { onClose: () => void }) {
                                         <InputGroupInput placeholder="自定义显示名称，留空则显示订阅源标题" type="text" {...field} />
                                         <InputGroupAddon align="inline-end">
                                             <Tooltip>
-                                                <TooltipTrigger asChild>
-                                                    <InputGroupButton onClick={() => form.setValue('memo', form.getValues('title'))} size="icon-xs" type="button">
-                                                        <i className="i-mingcute-signature-fill"></i>
-                                                    </InputGroupButton>
+                                                <TooltipTrigger
+                                                    render={<InputGroupButton onClick={() => form.setValue('memo', form.getValues('title'))} size="icon-xs" type="button" />}
+                                                >
+                                                    <i className="i-mingcute-signature-fill"></i>
                                                 </TooltipTrigger>
                                                 <TooltipContent>
                                                     <p>填充源标题</p>
@@ -268,7 +280,13 @@ export function SingleAddFeed({ onClose }: { onClose: () => void }) {
                                 <Field className="col-span-6 col-start-auto flex flex-col items-start gap-2 space-y-0 self-end @3xl:col-span-6" data-invalid={fieldState.invalid}>
                                     <FieldLabel className="flex w-auto!">文件夹</FieldLabel>
 
-                                    <Select key="select-0" name={field.name} onValueChange={field.onChange} value={field.value?.toString() ?? 'none'}>
+                                    <Select
+                                        items={folderItems}
+                                        key="select-0"
+                                        name={field.name}
+                                        onValueChange={value => value != null && field.onChange(value)}
+                                        value={field.value?.toString() ?? 'none'}
+                                    >
                                         <SelectTrigger className="w-full">
                                             <SelectValue placeholder="" />
                                         </SelectTrigger>
@@ -295,7 +313,13 @@ export function SingleAddFeed({ onClose }: { onClose: () => void }) {
                                 <Field className="col-span-6 col-start-auto flex flex-col items-start gap-2 space-y-0 self-end @3xl:col-span-6" data-invalid={fieldState.invalid}>
                                     <FieldLabel className="flex w-auto!">视图</FieldLabel>
 
-                                    <Select key="select-1" name={field.name} onValueChange={field.onChange} value={field.value?.toString()}>
+                                    <Select
+                                        items={{ '1': '文章', '2': '媒体' }}
+                                        key="select-1"
+                                        name={field.name}
+                                        onValueChange={value => value != null && field.onChange(value)}
+                                        value={field.value?.toString()}
+                                    >
                                         <SelectTrigger className="w-full">
                                             <SelectValue placeholder="" />
                                         </SelectTrigger>
@@ -318,11 +342,7 @@ export function SingleAddFeed({ onClose }: { onClose: () => void }) {
                 )}
             </div>
             <DialogFooter>
-                <DialogClose asChild>
-                    <Button type="button" variant="outline">
-                        取消
-                    </Button>
-                </DialogClose>
+                <DialogClose render={<Button type="button" variant="outline" />}>取消</DialogClose>
                 <Button disabled={!title} type="submit">
                     确定
                 </Button>

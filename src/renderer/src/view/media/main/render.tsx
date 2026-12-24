@@ -87,37 +87,39 @@ function Render({ id }: { id: number }) {
     if (!feed || !media) return null;
     return (
         <ContextMenu>
-            <ContextMenuTrigger asChild>
-                <div
-                    className="hover:bg-accent relative rounded p-2 select-none"
-                    key={media.id}
-                    onClick={() => media.id != null && updatePostReadById(media.id, true)}
-                    onDoubleClick={() => window.open(media.link, '_blank')}
-                >
-                    <div className="bg-muted flex aspect-video items-center overflow-hidden rounded">
-                        <Display content={content} media={media} />
-                    </div>
-                    <div className="text-foreground mt-2 truncate text-sm font-medium">{media.title ?? ''}</div>
-                    <div className="text-muted-foreground mt-1 flex text-xs">
-                        <Avatar defaultAvatarUrl={feed.icon ?? undefined} domain={feed.link ?? ''} title={feed.memo ?? feed.title ?? ''} />
-                        <span className="ml-1 truncate">{feed.memo ?? feed.title ?? ''}</span>
-                        <span className="ml-3 flex-none">{dayjs(media.pubDate).format('YYYY-MM-DD')}</span>
-                    </div>
-                    <span className={cn('absolute -top-0.5 -left-0.5 size-2 rounded-full bg-orange-400', { hidden: media.isRead })}></span>
+            <ContextMenuTrigger
+                render={
+                    <div
+                        className="hover:bg-accent relative rounded p-2 select-none"
+                        key={media.id}
+                        onClick={() => media.id != null && updatePostReadById(media.id, true)}
+                        onDoubleClick={() => window.open(media.link, '_blank')}
+                    />
+                }
+            >
+                <div className="bg-muted flex aspect-video items-center overflow-hidden rounded">
+                    <Display content={content} media={media} />
                 </div>
+                <div className="text-foreground mt-2 truncate text-sm font-medium">{media.title ?? ''}</div>
+                <div className="text-muted-foreground mt-1 flex text-xs">
+                    <Avatar defaultAvatarUrl={feed.icon ?? undefined} domain={feed.link ?? ''} title={feed.memo ?? feed.title ?? ''} />
+                    <span className="ml-1 truncate">{feed.memo ?? feed.title ?? ''}</span>
+                    <span className="ml-3 flex-none">{dayjs(media.pubDate).format('YYYY-MM-DD')}</span>
+                </div>
+                <span className={cn('absolute -top-0.5 -left-0.5 size-2 rounded-full bg-orange-400', { hidden: media.isRead })}></span>
             </ContextMenuTrigger>
             <ContextMenuContent className="border-border/80 min-w-40 rounded-xl p-2 shadow-xl backdrop-blur-md">
-                <ContextMenuItem className="rounded-md" onSelect={() => media.id != null && updatePostReadById(media.id, !media.isRead)}>
+                <ContextMenuItem className="rounded-md" onClick={() => media.id != null && updatePostReadById(media.id, !media.isRead)}>
                     <i className={cn('text-muted-foreground size-4', media.isRead ? 'i-mingcute-mail-open-line' : 'i-mingcute-mail-line')} />
                     {media.isRead ? '标记为未读' : '标记为已读'}
                 </ContextMenuItem>
-                {/* <ContextMenuItem onSelect={() => setSelectFeed(post.feedId)}>跳转至该订阅源</ContextMenuItem> */}
+                {/* <ContextMenuItem onClick={() => setSelectFeed(post.feedId)}>跳转至该订阅源</ContextMenuItem> */}
                 <ContextMenuSeparator className="my-2" />
-                <ContextMenuItem className="rounded-md" onSelect={() => window.open(media.link, '_blank')}>
+                <ContextMenuItem className="rounded-md" onClick={() => window.open(media.link, '_blank')}>
                     <i className="i-mingcute-external-link-line text-muted-foreground size-4" />
                     在浏览器中打开
                 </ContextMenuItem>
-                {/* <ContextMenuItem onSelect={() => navigator.clipboard.writeText(post.link)}>复制文章链接</ContextMenuItem> */}
+                {/* <ContextMenuItem onClick={() => navigator.clipboard.writeText(post.link)}>复制文章链接</ContextMenuItem> */}
             </ContextMenuContent>
         </ContextMenu>
     );

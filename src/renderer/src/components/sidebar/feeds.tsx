@@ -87,22 +87,22 @@ function Feeds({ className }: { className?: string }) {
     };
 
     return (
-        <ContextMenu>
-            <ContextMenuTrigger asChild>
-                <ScrollArea className={cn('min-h-0 flex-1 overflow-hidden px-2', className)} onClick={cancelSelectFeed}>
-                    <div className="mt-3 mb-2 flex items-center justify-between text-sm font-medium select-none">
-                        <span className="pl-2">订阅源</span>
-                        <Tabs onValueChange={value => toggleView(Number(value))} value={view.toString()}>
-                            <TabsList className="bg-sidebar-accent/75 h-8 px-1">
-                                <TabsTrigger className="h-full px-3" value="1">
-                                    文章
-                                </TabsTrigger>
-                                <TabsTrigger className="h-full px-3" value="2">
-                                    媒体
-                                </TabsTrigger>
-                            </TabsList>
-                        </Tabs>
-                    </div>
+        <>
+            <div className="mt-3 mb-2 flex items-center justify-between px-2.5 text-sm font-medium select-none">
+                <span>订阅源</span>
+                <Tabs onValueChange={value => toggleView(Number(value))} value={view.toString()}>
+                    <TabsList className="bg-sidebar-accent/75">
+                        <TabsTrigger className="h-full px-2" value="1">
+                            文章
+                        </TabsTrigger>
+                        <TabsTrigger className="h-full px-2" value="2">
+                            媒体
+                        </TabsTrigger>
+                    </TabsList>
+                </Tabs>
+            </div>
+            <ContextMenu>
+                <ContextMenuTrigger render={<ScrollArea className={cn('min-h-0 flex-1 overflow-hidden px-2', className)} onClick={cancelSelectFeed} />}>
                     <AnimatePresence initial={false} mode="popLayout">
                         <motion.div
                             animate={{ x: 0 }}
@@ -133,48 +133,44 @@ function Feeds({ className }: { className?: string }) {
                             )}
                         </motion.div>
                     </AnimatePresence>
-                </ScrollArea>
-            </ContextMenuTrigger>
-            <ContextMenuContent className="border-border/80 min-w-40 rounded-xl p-2 shadow-xl backdrop-blur-md">
-                <ContextMenuItem className="rounded-md" onSelect={() => setShowAddFolder(true)}>
-                    <i className="i-mingcute-add-line text-muted-foreground size-4" />
-                    添加文件夹
-                </ContextMenuItem>
-            </ContextMenuContent>
-            <Dialog
-                onOpenChange={open => {
-                    if (!open) setNewFolderName('');
-                    setShowAddFolder(open);
-                }}
-                open={showAddFolder}
-            >
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>新建文件夹</DialogTitle>
-                        <DialogDescription>输入文件夹名称</DialogDescription>
-                    </DialogHeader>
-                    <div className="space-y-4 py-4">
-                        <Input
-                            autoFocus
-                            onChange={e => setNewFolderName(e.target.value)}
-                            onKeyDown={e => e.key === 'Enter' && handleAddFolder()}
-                            placeholder="请输入文件夹名称"
-                            value={newFolderName}
-                        />
-                    </div>
-                    <DialogFooter>
-                        <DialogClose asChild>
-                            <Button type="button" variant="outline">
-                                取消
+                </ContextMenuTrigger>
+                <ContextMenuContent className="border-border/80 min-w-40 rounded-xl p-2 shadow-xl backdrop-blur-md">
+                    <ContextMenuItem className="rounded-md" onClick={() => setShowAddFolder(true)}>
+                        <i className="i-mingcute-add-line text-muted-foreground size-4" />
+                        添加文件夹
+                    </ContextMenuItem>
+                </ContextMenuContent>
+                <Dialog
+                    onOpenChange={open => {
+                        if (!open) setNewFolderName('');
+                        setShowAddFolder(open);
+                    }}
+                    open={showAddFolder}
+                >
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle>新建文件夹</DialogTitle>
+                            <DialogDescription>输入文件夹名称</DialogDescription>
+                        </DialogHeader>
+                        <div className="space-y-4 py-4">
+                            <Input
+                                autoFocus
+                                onChange={e => setNewFolderName(e.target.value)}
+                                onKeyDown={e => e.key === 'Enter' && handleAddFolder()}
+                                placeholder="请输入文件夹名称"
+                                value={newFolderName}
+                            />
+                        </div>
+                        <DialogFooter>
+                            <DialogClose render={<Button type="button" variant="outline" />}>取消</DialogClose>
+                            <Button onClick={handleAddFolder} type="button">
+                                创建
                             </Button>
-                        </DialogClose>
-                        <Button onClick={handleAddFolder} type="button">
-                            创建
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
-        </ContextMenu>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+            </ContextMenu>
+        </>
     );
 }
 
@@ -282,25 +278,25 @@ const FolderItem = memo(function FolderItem({ name, id, feeds, isOpen = false }:
     return (
         <div>
             <ContextMenu>
-                <ContextMenuTrigger asChild>
-                    <div className={cn('flex cursor-default items-center gap-x-1 rounded-sm p-2', isSelected && 'bg-sidebar-accent')} onClick={clickFolder}>
-                        <motion.span
-                            className="i-mingcute-right-line"
-                            animate={{ rotate: isOpen ? 90 : 0 }}
-                            initial={false}
-                            onClick={handleClick}
-                            transition={{ duration: DURATION }}
-                        />
-                        <span className="w-full text-sm font-medium">{name || '未命名文件夹'}</span>
-                        <span className={cn('size-1.5 shrink-0 rounded-full bg-gray-400', { hidden: !hasUnread })}></span>
-                    </div>
+                <ContextMenuTrigger
+                    render={<div className={cn('flex cursor-default items-center gap-x-1 rounded-sm p-2', isSelected && 'bg-sidebar-accent')} onClick={clickFolder} />}
+                >
+                    <motion.span
+                        className="i-mingcute-right-line"
+                        animate={{ rotate: isOpen ? 90 : 0 }}
+                        initial={false}
+                        onClick={handleClick}
+                        transition={{ duration: DURATION }}
+                    />
+                    <span className="w-full text-sm font-medium">{name || '未命名文件夹'}</span>
+                    <span className={cn('size-1.5 shrink-0 rounded-full bg-gray-400', { hidden: !hasUnread })}></span>
                 </ContextMenuTrigger>
                 <ContextMenuContent className="border-border/80 min-w-40 rounded-xl p-2 shadow-xl backdrop-blur-md">
-                    <ContextMenuItem className="rounded-md" onSelect={openRenameDialog}>
+                    <ContextMenuItem className="rounded-md" onClick={openRenameDialog}>
                         <i className="i-mingcute-edit-2-line text-muted-foreground size-4" />
                         重命名
                     </ContextMenuItem>
-                    <ContextMenuItem className="text-destructive focus:text-destructive rounded-md" onSelect={() => setShowDeleteFolder(true)}>
+                    <ContextMenuItem className="text-destructive focus:text-destructive rounded-md" onClick={() => setShowDeleteFolder(true)}>
                         <i className="i-mingcute-delete-2-line size-4" />
                         删除
                     </ContextMenuItem>
@@ -329,11 +325,7 @@ const FolderItem = memo(function FolderItem({ name, id, feeds, isOpen = false }:
                         />
                     </div>
                     <DialogFooter>
-                        <DialogClose asChild>
-                            <Button type="button" variant="outline">
-                                取消
-                            </Button>
-                        </DialogClose>
+                        <DialogClose render={<Button type="button" variant="outline" />}>取消</DialogClose>
                         <Button onClick={handleRenameFolder} type="button">
                             确定
                         </Button>

@@ -38,26 +38,20 @@ export function GlobalAudio() {
             <div className="flex items-center justify-between px-1.5">
                 <div className="flex items-center gap-1">
                     <Tooltip>
-                        <TooltipTrigger asChild>
-                            <Button className="h-7 w-7" onClick={handleClose} size="icon" variant="ghost">
-                                <i className="i-mingcute-close-line text-sm" />
-                            </Button>
+                        <TooltipTrigger render={<Button className="h-7 w-7" onClick={handleClose} size="icon" variant="ghost" />}>
+                            <i className="i-mingcute-close-line text-sm" />
                         </TooltipTrigger>
                         <TooltipContent>关闭</TooltipContent>
                     </Tooltip>
                     <Tooltip>
-                        <TooltipTrigger asChild>
-                            <Button className="h-7 w-7" onClick={handleJumpToPost} size="icon" variant="ghost">
-                                <i className="i-mingcute-external-link-line text-sm" />
-                            </Button>
+                        <TooltipTrigger render={<Button className="h-7 w-7" onClick={handleJumpToPost} size="icon" variant="ghost" />}>
+                            <i className="i-mingcute-external-link-line text-sm" />
                         </TooltipTrigger>
                         <TooltipContent>跳转到对应文章</TooltipContent>
                     </Tooltip>
                     <Tooltip>
-                        <TooltipTrigger asChild>
-                            <Button className="h-7 w-7" onClick={handleDownload} size="icon" variant="ghost">
-                                <i className="i-mingcute-download-line text-sm" />
-                            </Button>
+                        <TooltipTrigger render={<Button className="h-7 w-7" onClick={handleDownload} size="icon" variant="ghost" />}>
+                            <i className="i-mingcute-download-line text-sm" />
                         </TooltipTrigger>
                         <TooltipContent>下载</TooltipContent>
                     </Tooltip>
@@ -100,11 +94,11 @@ const ProgressBar = memo(function ProgressBar() {
 
     const [_currentTime, set_CurrentTime] = useState<number | null>(null);
 
-    const currentTimeChangeHandler = (values: number[]) => {
-        set_CurrentTime(values[0]);
+    const currentTimeChangeHandler = (values: number | readonly number[]) => {
+        set_CurrentTime(Array.isArray(values) ? values[0] : values);
     };
-    const currentTimeCommitHandler = (values: number[]) => {
-        setCurrentTime(values[0]);
+    const currentTimeCommitHandler = (values: number | readonly number[]) => {
+        setCurrentTime(Array.isArray(values) ? values[0] : values);
         set_CurrentTime(null);
     };
 
@@ -117,7 +111,15 @@ const ProgressBar = memo(function ProgressBar() {
                     {formatTime(displayTime)} / {formatTime(duration)}
                 </span>
             </div>
-            <Slider className="w-full" max={duration} min={0} onValueChange={currentTimeChangeHandler} onValueCommit={currentTimeCommitHandler} step={0.1} value={[displayTime]} />
+            <Slider
+                className="w-full"
+                max={duration}
+                min={0}
+                onValueChange={currentTimeChangeHandler}
+                onValueCommitted={currentTimeCommitHandler}
+                step={0.1}
+                value={[displayTime]}
+            />
         </div>
     );
 });
@@ -128,10 +130,8 @@ const RateButton = memo(function RateButton() {
 
     return (
         <Tooltip>
-            <TooltipTrigger asChild>
-                <Button className="h-7 w-12" variant="ghost">
-                    <span className="text-xs font-medium">{rate}x</span>
-                </Button>
+            <TooltipTrigger render={<Button className="h-7 w-12" variant="ghost" />}>
+                <span className="text-xs font-medium">{rate}x</span>
             </TooltipTrigger>
             <TooltipContent className="p-1" theme="light">
                 <div className="flex flex-col gap-y-1 select-none">

@@ -3,9 +3,11 @@ import { useEffect, useMemo, useState } from 'react';
 
 import Switch from '@/components/switch';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 import { Field, FieldContent, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Separator } from '@/components/ui/separator';
 import { Textarea } from '@/components/ui/textarea';
 
 type KeysByType<TValue> = {
@@ -35,6 +37,7 @@ interface BaseSettingField<TType extends string, TValue> {
     type: TType;
     title: string;
     description?: string;
+    section?: string;
     disabled?: boolean;
     storage: StorageTarget<TValue>;
     onValueChange?: (value: TValue, context: ChangeContext) => void | Promise<void>;
@@ -64,6 +67,7 @@ export interface ButtonSettingField {
     type: 'button';
     title: string;
     description?: string;
+    section?: string;
     label: React.ReactNode;
     variant?: React.ComponentProps<typeof Button>['variant'];
     disabled?: boolean;
@@ -71,6 +75,12 @@ export interface ButtonSettingField {
 }
 
 export type SettingsFieldType = InputSettingField | TextareaSettingField | SwitchSettingField | SelectSettingField | ButtonSettingField;
+export type SettingsGroup = {
+    id: string;
+    title: string;
+    icon: string;
+    fields: SettingsFieldType[];
+};
 type ValueSettingField = InputSettingField | TextareaSettingField | SwitchSettingField | SelectSettingField;
 
 type FieldValueMap = Record<string, string | boolean | undefined>;
@@ -128,7 +138,25 @@ function hasStorageField(field: SettingsFieldType): field is ValueSettingField {
     return field.type !== 'button';
 }
 
-export function SettingsField({ fields }: { fields: SettingsFieldType[] }) {
+function groupFieldsBySection(fields: SettingsFieldType[]) {
+    const sections: Array<{ title?: string; fields: SettingsFieldType[] }> = [];
+
+    for (const field of fields) {
+        const title = field.section;
+        const current = sections[sections.length - 1];
+        if (current && current.title === title) {
+            current.fields.push(field);
+            continue;
+        }
+        sections.push({ title, fields: [field] });
+    }
+
+    return sections;
+}
+
+const rowFieldClassName = 'items-center gap-6 px-5 py-4 has-[>[data-slot=field-content]]:items-center';
+
+export function SettingsField({ fields, visibleFields }: { fields: SettingsFieldType[]; visibleFields: SettingsFieldType[] }) {
     const [values, setValues] = useState<FieldValueMap>({});
     const schemaContext = useMemo<ChangeContext>(() => ({ schema: fields }), [fields]);
 
@@ -168,102 +196,109 @@ export function SettingsField({ fields }: { fields: SettingsFieldType[] }) {
         await field.onValueChange?.(normalized, schemaContext);
     }
 
+    const sections = groupFieldsBySection(visibleFields);
+
     return (
-        <FieldGroup className="p-6">
-            {fields.map(field => {
-                if (field.type === 'button') {
-                    return (
-                        <Field key={field.id} orientation="horizontal">
-                            <FieldContent>
-                                <FieldLabel>{field.title}</FieldLabel>
-                                {field.description ? <FieldDescription>{field.description}</FieldDescription> : null}
-                            </FieldContent>
-                            <Button disabled={field.disabled} onClick={() => void field.onClick()} variant={field.variant ?? 'outline'}>
-                                {field.label}
-                            </Button>
-                        </Field>
-                    );
-                }
-
-                if (field.type === 'input') {
-                    const value = typeof values[field.id] === 'string' ? (values[field.id] as string) : '';
-                    return (
-                        <Field key={field.id} orientation="horizontal">
-                            <FieldContent>
-                                <FieldLabel htmlFor={field.id}>{field.title}</FieldLabel>
-                                {field.description ? <FieldDescription>{field.description}</FieldDescription> : null}
-                            </FieldContent>
-                            <Input
-                                className="w-80"
-                                id={field.id}
-                                disabled={field.disabled}
-                                onChange={event => void updateValue(field, event.target.value)}
-                                placeholder={field.placeholder}
-                                type="text"
-                                value={value}
-                            />
-                        </Field>
-                    );
-                }
-
-                if (field.type === 'textarea') {
-                    const value = typeof values[field.id] === 'string' ? (values[field.id] as string) : '';
-                    return (
-                        <Field key={field.id} orientation="horizontal">
-                            <FieldContent>
-                                <FieldLabel htmlFor={field.id}>{field.title}</FieldLabel>
-                                {field.description ? <FieldDescription>{field.description}</FieldDescription> : null}
-                            </FieldContent>
-                            <Textarea
-                                className="w-80 resize-y"
-                                id={field.id}
-                                disabled={field.disabled}
-                                onChange={event => void updateValue(field, event.target.value)}
-                                placeholder={field.placeholder}
-                                rows={field.rows ?? 3}
-                                value={value}
-                            />
-                        </Field>
-                    );
-                }
-
-                if (field.type === 'select') {
-                    const value = typeof values[field.id] === 'string' ? (values[field.id] as string) : '';
-                    return (
-                        <Field key={field.id} orientation="horizontal">
-                            <FieldContent>
-                                <FieldLabel htmlFor={field.id}>{field.title}</FieldLabel>
-                                {field.description ? <FieldDescription>{field.description}</FieldDescription> : null}
-                            </FieldContent>
-                            <Select disabled={field.disabled} onValueChange={next => void updateValue(field, next)} value={value}>
-                                <SelectTrigger className="w-full max-w-48">
-                                    <SelectValue placeholder={field.placeholder} />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectGroup>
-                                        {field.options.map(option => (
-                                            <SelectItem key={option.value} value={option.value}>
-                                                {option.label}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectGroup>
-                                </SelectContent>
-                            </Select>
-                        </Field>
-                    );
-                }
-
-                const checked = Boolean(values[field.id]);
-                return (
-                    <Field key={field.id} orientation="horizontal">
-                        <FieldContent>
-                            <FieldLabel htmlFor={field.id}>{field.title}</FieldLabel>
-                            {field.description ? <FieldDescription>{field.description}</FieldDescription> : null}
-                        </FieldContent>
-                        <Switch defaultChecked={checked} key={`${field.id}-${checked ? '1' : '0'}`} onCheckedChange={next => void updateValue(field, next)} />
-                    </Field>
-                );
-            })}
-        </FieldGroup>
+        <div className="flex flex-col gap-6">
+            {sections.map(section => (
+                <section className="flex flex-col gap-2.5" key={section.title ?? section.fields[0]?.id}>
+                    {section.title ? <h3 className="text-muted-foreground px-1 text-sm">{section.title}</h3> : null}
+                    <Card className="gap-0 py-0 shadow-none">
+                        <CardContent className="gap-0 px-0">
+                            <FieldGroup className="gap-0">
+                                {section.fields.map((field, index) => (
+                                    <div key={field.id}>
+                                        {index > 0 ? <Separator /> : null}
+                                        {field.type === 'button' ? (
+                                            <Field className={rowFieldClassName} orientation="horizontal">
+                                                <FieldContent className="min-w-0">
+                                                    <FieldLabel>{field.title}</FieldLabel>
+                                                    {field.description ? <FieldDescription>{field.description}</FieldDescription> : null}
+                                                </FieldContent>
+                                                <Button className="shrink-0" disabled={field.disabled} onClick={() => void field.onClick()} variant={field.variant ?? 'outline'}>
+                                                    {field.label}
+                                                </Button>
+                                            </Field>
+                                        ) : null}
+                                        {field.type === 'input' ? (
+                                            <Field className={rowFieldClassName} orientation="horizontal">
+                                                <FieldContent className="min-w-0">
+                                                    <FieldLabel htmlFor={field.id}>{field.title}</FieldLabel>
+                                                    {field.description ? <FieldDescription>{field.description}</FieldDescription> : null}
+                                                </FieldContent>
+                                                <Input
+                                                    className="w-56 shrink-0"
+                                                    id={field.id}
+                                                    disabled={field.disabled}
+                                                    onChange={event => void updateValue(field, event.target.value)}
+                                                    placeholder={field.placeholder}
+                                                    type="text"
+                                                    value={typeof values[field.id] === 'string' ? (values[field.id] as string) : ''}
+                                                />
+                                            </Field>
+                                        ) : null}
+                                        {field.type === 'textarea' ? (
+                                            <Field className="px-5 py-4">
+                                                <FieldLabel htmlFor={field.id}>{field.title}</FieldLabel>
+                                                {field.description ? <FieldDescription>{field.description}</FieldDescription> : null}
+                                                <Textarea
+                                                    className="resize-y"
+                                                    id={field.id}
+                                                    disabled={field.disabled}
+                                                    onChange={event => void updateValue(field, event.target.value)}
+                                                    placeholder={field.placeholder}
+                                                    rows={field.rows ?? 3}
+                                                    value={typeof values[field.id] === 'string' ? (values[field.id] as string) : ''}
+                                                />
+                                            </Field>
+                                        ) : null}
+                                        {field.type === 'select' ? (
+                                            <Field className={rowFieldClassName} orientation="horizontal">
+                                                <FieldContent className="min-w-0">
+                                                    <FieldLabel htmlFor={field.id}>{field.title}</FieldLabel>
+                                                    {field.description ? <FieldDescription>{field.description}</FieldDescription> : null}
+                                                </FieldContent>
+                                                <Select
+                                                    disabled={field.disabled}
+                                                    items={Object.fromEntries(field.options.map(option => [option.value, option.label]))}
+                                                    onValueChange={next => next != null && void updateValue(field, next)}
+                                                    value={typeof values[field.id] === 'string' ? (values[field.id] as string) : ''}
+                                                >
+                                                    <SelectTrigger className="w-40 shrink-0">
+                                                        <SelectValue placeholder={field.placeholder} />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        <SelectGroup>
+                                                            {field.options.map(option => (
+                                                                <SelectItem key={option.value} value={option.value}>
+                                                                    {option.label}
+                                                                </SelectItem>
+                                                            ))}
+                                                        </SelectGroup>
+                                                    </SelectContent>
+                                                </Select>
+                                            </Field>
+                                        ) : null}
+                                        {field.type === 'switch' ? (
+                                            <Field className={rowFieldClassName} orientation="horizontal">
+                                                <FieldContent className="min-w-0">
+                                                    <FieldLabel htmlFor={field.id}>{field.title}</FieldLabel>
+                                                    {field.description ? <FieldDescription>{field.description}</FieldDescription> : null}
+                                                </FieldContent>
+                                                <Switch
+                                                    defaultChecked={Boolean(values[field.id])}
+                                                    key={`${field.id}-${values[field.id] ? '1' : '0'}`}
+                                                    onCheckedChange={next => void updateValue(field, next)}
+                                                />
+                                            </Field>
+                                        ) : null}
+                                    </div>
+                                ))}
+                            </FieldGroup>
+                        </CardContent>
+                    </Card>
+                </section>
+            ))}
+        </div>
     );
 }
