@@ -40,12 +40,17 @@ export const VolumeBar = memo(function VolumeBar() {
     return (
         <div className="flex shrink-0 items-center gap-2">
             <Tooltip onOpenChange={handleOpenChange} open={tooltipOpen}>
-                <TooltipTrigger render={<Button className="h-9 w-9" onClick={toggleMute} size="icon" variant="ghost" />}>
+                <TooltipTrigger delay={100} render={<Button className="h-9 w-9" onClick={toggleMute} size="icon" variant="ghost" />}>
                     <i className={cn('text-sm', volume === 0 || isMuted ? 'i-mingcute-volume-mute-line' : 'i-mingcute-volume-fill')} />
                 </TooltipTrigger>
-                <TooltipContent onPointerDown={() => handleDrag(true)} onPointerUp={() => handleDrag(false)} theme="light">
+                <TooltipContent
+                    className="flex h-35 flex-col border px-1.5 py-2"
+                    hideArrow
+                    onPointerDown={() => handleDrag(true)}
+                    onPointerUp={() => handleDrag(false)}
+                    theme="light"
+                >
                     <Slider
-                        className="data-[orientation=vertical]:min-h-22"
                         max={1}
                         min={0}
                         onPointerDown={() => handleDrag(true)}
@@ -55,6 +60,7 @@ export const VolumeBar = memo(function VolumeBar() {
                         step={0.01}
                         value={[displayVolume]}
                     />
+                    <span className="min-w-6 text-center">{Math.round(displayVolume * 100)}</span>
                 </TooltipContent>
             </Tooltip>
         </div>

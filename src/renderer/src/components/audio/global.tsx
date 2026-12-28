@@ -130,14 +130,17 @@ const RateButton = memo(function RateButton() {
 
     return (
         <Tooltip>
-            <TooltipTrigger render={<Button className="h-7 w-12" variant="ghost" />}>
+            <TooltipTrigger delay={100} render={<Button className="h-7 w-12" variant="ghost" />}>
                 <span className="text-xs font-medium">{rate}x</span>
             </TooltipTrigger>
-            <TooltipContent className="p-1" theme="light">
+            <TooltipContent className="px-1 py-2" theme="light">
                 <div className="flex flex-col gap-y-1 select-none">
                     {[0.5, 0.75, 1, 1.25, 1.5, 2.0].map(r => (
                         <div
-                            className={cn('flex h-8 w-14 cursor-default items-center justify-center rounded', r === rate ? 'bg-primary text-primary-foreground' : '')}
+                            className={cn(
+                                'hover:bg-primary/85 hover:text-primary-foreground flex h-8 w-14 cursor-default items-center justify-center rounded',
+                                r === rate && 'bg-primary text-primary-foreground',
+                            )}
                             key={r}
                             onClick={() => setRate(r)}
                         >
