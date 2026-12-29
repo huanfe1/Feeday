@@ -55,9 +55,9 @@ export default function Sidebar() {
             <div className="flex h-full w-full flex-col overflow-y-hidden">
                 <div className="drag-region mx-4 flex h-15 items-center justify-between gap-4">
                     <h3 className="truncate text-lg font-bold">{selectedFolder?.name || selectedFeed?.title || '文章列表'}</h3>
-                    <Buttons />
+                    <Buttons className="no-drag-region" />
                 </div>
-                <ScrollArea className="min-h-0 flex-1" viewportRef={parentRef}>
+                <ScrollArea className="min-h-0 flex-1" scrollFade viewportRef={parentRef}>
                     <AnimatePresence mode="wait">
                         <motion.div className="w-full overflow-y-hidden" {...enterVariants} key={[selectedFeedId, selectedFolderId, onlyUnread].join('-')}>
                             {postIds.length === 0 ? (

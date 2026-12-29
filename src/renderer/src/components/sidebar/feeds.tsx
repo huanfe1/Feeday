@@ -102,7 +102,7 @@ function Feeds({ className }: { className?: string }) {
                 </Tabs>
             </div>
             <ContextMenu>
-                <ContextMenuTrigger render={<ScrollArea className={cn('min-h-0 flex-1 overflow-hidden px-2', className)} onClick={cancelSelectFeed} />}>
+                <ContextMenuTrigger render={<ScrollArea className={cn('min-h-0 flex-1 overflow-hidden px-2', className)} onClick={cancelSelectFeed} scrollFade />}>
                     <AnimatePresence initial={false} mode="popLayout">
                         <motion.div
                             animate={{ x: 0 }}
