@@ -33,6 +33,7 @@ export interface IpcEvents {
     'fetch-feed-info': (url: string) => Promise<{ feed: FetchFeedResult; posts?: FetchFeedPostsResult[] }>;
     'cancel-fetch-feed-info': () => void;
     'rss-clear-parse-failures': () => Promise<{ success: boolean; removedFiles: number; message?: string }>;
+    'get-refresh-feeds-status': () => RefreshFeedsProgress;
 
     'db-get-feeds': () => Promise<GetFeedsResult[]>;
     'db-get-feed-by-id': (feedId: number) => Promise<FeedDetail | null>;
@@ -66,6 +67,12 @@ export interface IpcEvents {
     'window-minimize': () => void;
     'get-window-state': () => Promise<boolean>;
 }
+
+export type RefreshFeedsProgress = {
+    status: 'idle' | 'fetching' | 'done' | 'error';
+    done: number;
+    total: number;
+};
 
 export type ThumbnailIpcResult = { status: 'too-small' } | { status: 'error' } | { status: 'ready'; mime: string; data: Uint8Array; resized: boolean };
 

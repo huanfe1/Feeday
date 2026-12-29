@@ -105,7 +105,13 @@ export class DatabaseMethods {
         });
     }
 
-    async refreshFeed(timeLimit: boolean = true) {
+    async refreshFeed(
+        timeLimit: boolean = true,
+        progress?: {
+            onStart?: (total: number) => void;
+            onProgress?: (done: number, total: number) => void;
+        },
+    ) {
         const needFetchFeeds = (await this.db
             .selectFrom('feeds')
             .select(['id', 'url', 'type'])
@@ -118,6 +124,10 @@ export class DatabaseMethods {
         console.log('Need Refresh Feeds Count:', needFetchFeeds.length);
 
         if (needFetchFeeds.length === 0) return;
+
+        const total = needFetchFeeds.length;
+        let done = 0;
+        progress?.onStart?.(total);
 
         const rsshubSource = settings.get('rsshubSource') ?? 'https://rsshub.app';
 
@@ -147,6 +157,9 @@ export class DatabaseMethods {
                             lastFetch: dayjs().format('YYYY-MM-DD HH:mm:ss'),
                         });
                     });
+                } finally {
+                    done += 1;
+                    progress?.onProgress?.(done, total);
                 }
             });
         });

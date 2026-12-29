@@ -1,5 +1,6 @@
 import { dbMethods } from '@/database';
 import { electronApp, is, optimizer } from '@electron-toolkit/utils';
+import type { RefreshFeedsProgress } from '@shared/types/ipc';
 import dayjs from 'dayjs';
 import { BrowserWindow, app, ipcMain, session, shell } from 'electron';
 import contextMenu from 'electron-context-menu';
@@ -50,10 +51,45 @@ async function createWindow() {
     });
     ipcMain.handle('get-window-state', () => mainWindow.isMaximized());
 
-    const refreshFeedHandle = (timeLimit?: boolean) => {
-        console.log(dayjs().format('YYYY-MM-DD HH:mm:ss'), 'refresh feeds start');
-        dbMethods.refreshFeed(timeLimit).then(() => mainWindow.webContents.send('refresh-feeds'));
+    let refreshFeedsTask: Promise<void> | null = null;
+    let refreshFeedsProgress: RefreshFeedsProgress = { status: 'idle', done: 0, total: 0 };
+
+    const sendToRenderer = (channel: string, ...args: unknown[]) => {
+        if (!mainWindow.isDestroyed()) mainWindow.webContents.send(channel, ...args);
     };
+
+    const setRefreshFeedsProgress = (progress: RefreshFeedsProgress) => {
+        refreshFeedsProgress = progress;
+        sendToRenderer('refresh-feeds-progress', progress);
+    };
+
+    const refreshFeedHandle = (timeLimit?: boolean) => {
+        if (refreshFeedsTask) return refreshFeedsTask;
+
+        refreshFeedsTask = (async () => {
+            console.log(dayjs().format('YYYY-MM-DD HH:mm:ss'), 'refresh feeds start');
+            try {
+                await dbMethods.refreshFeed(timeLimit, {
+                    onStart: total => setRefreshFeedsProgress({ status: 'fetching', done: 0, total }),
+                    onProgress: (done, total) => setRefreshFeedsProgress({ status: 'fetching', done, total }),
+                });
+                if (refreshFeedsProgress.status === 'fetching') {
+                    setRefreshFeedsProgress({ ...refreshFeedsProgress, status: 'done' });
+                }
+                sendToRenderer('refresh-feeds');
+            } catch (error) {
+                console.error('refresh feeds failed', error);
+                setRefreshFeedsProgress({ ...refreshFeedsProgress, status: 'error' });
+            } finally {
+                refreshFeedsTask = null;
+            }
+        })();
+
+        return refreshFeedsTask;
+    };
+
+    ipcMain.handle('get-refresh-feeds-status', () => refreshFeedsProgress);
+
     refreshFeedHandle();
 
     const every10minTask = schedule.scheduleJob('*/10 * * * *', () => refreshFeedHandle());

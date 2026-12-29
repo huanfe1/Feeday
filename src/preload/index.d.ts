@@ -9,7 +9,7 @@ declare global {
 
                 send<K extends keyof IpcEvents>(channel: K, ...args: Parameters<IpcEvents[K]>): void;
 
-                on: (channel: string, listener: (...args: any[]) => void) => void;
+                on: (channel: string, listener: (...args: any[]) => void) => () => void;
             };
         };
         api: unknown;
