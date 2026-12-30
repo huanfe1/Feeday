@@ -24,6 +24,7 @@ function Main() {
     const selectedPostId = usePostStore(state => state.selectedPostId);
 
     const [isScrolled, setIsScrolled] = useState(false);
+    const [prevSelectedPostId, setPrevSelectedPostId] = useState(selectedPostId);
     const scrollViewRef = useRef<HTMLDivElement>(null);
 
     const { data: post, mutate } = useSWR<PostDetail | null>(['db-get-post-by-id', selectedPostId], fetcher);
@@ -37,15 +38,16 @@ function Main() {
         return { postId: post.id, feedId: post.feedId, podcast: post?.podcast };
     }, [post]);
 
-    useEffect(() => setIsScrolled(false), [selectedPostId]);
-
     const handleFeedClick = (feedId: number, postId: number) => {
         eventBus.emit('jump-to-feed', { feedId, postId });
     };
 
     const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
+        setPrevSelectedPostId(selectedPostId);
         setIsScrolled(e.currentTarget.scrollTop > 50);
     };
+
+    useEffect(() => setIsScrolled(false), [selectedPostId]);
 
     const handleScrollToTop = () => {
         scrollViewRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
@@ -69,10 +71,14 @@ function Main() {
         );
     }
 
+    const isTitleVisible = isScrolled;
+
     return (
         <div className="flex flex-col overflow-hidden">
-            <div className={cn('flex flex-none items-center justify-between px-2 pb-2 text-lg font-bold', { 'border-b': isScrolled })}>
-                <span className={cn('truncate opacity-0 transition-opacity', { 'opacity-100': isScrolled })}>{post.title}</span>
+            <div className={cn('flex flex-none items-center justify-between pr-2 pb-2 pl-4 text-lg font-bold', { 'border-b': isTitleVisible })}>
+                <span className={cn('truncate opacity-0 transition-opacity select-none', { 'opacity-100': isTitleVisible, 'duration-0': selectedPostId !== prevSelectedPostId })}>
+                    {post.title}
+                </span>
                 <div className="flex-none space-x-1">
                     <Tooltip>
                         <TooltipTrigger render={<Button onClick={handleUpdatePostReadById} size="icon" variant="ghost" />}>
